@@ -1,0 +1,15 @@
+# コンパイル生成物
+*.o
+*.out
+*.exe
+
+# 実行ファイル
+chess_solver
+
+# エディタ
+*.swp
+*~
+.vscode/
+
+# macOS
+.DS_Store
