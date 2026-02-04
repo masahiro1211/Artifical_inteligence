@@ -19,10 +19,13 @@
  *============================================================================*/
 
 /** 盤面の最大サイズ（幅・高さそれぞれ） */
-#define MAX_BOARD_SIZE 16
+#define MAX_BOARD_SIZE 8
 
 /** 盤面の最大マス数 */
 #define MAX_CELLS (MAX_BOARD_SIZE * MAX_BOARD_SIZE)
+
+/** 1回の局面で生成可能な最大手数 */
+#define MAX_MOVES 256
 
 /** αβ法で使用する評価値の上限・下限 */
 #define MAXINT 127

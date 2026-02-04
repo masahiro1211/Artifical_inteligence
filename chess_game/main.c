@@ -15,6 +15,7 @@
 #include "board.h"
 #include "pieces.h"
 #include "solver.h"
+#include "transposition.h"
 
 /*============================================================================
  * 引数解析
@@ -163,6 +164,10 @@ int main(int argc, char *argv[])
         board_print(&board);
 
         printf("\n--- Analyzing... ---\n");
+        tt_clear();
+        if (config.width == config.height) {
+            tt_set_symmetry(config.width, true);
+        }
         SolveResult result = solve(&board, true);
 
         printf("\n========================================\n");
