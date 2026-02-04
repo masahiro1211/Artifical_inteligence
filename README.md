@@ -177,20 +177,20 @@ Hit rate: 10.43%          # ヒット率
 
 ## 課題の解答を得る方法
 
-### 問題(1): ルーク/キングの4x4盤面
+### 問題(1): ルーク/キングの盤面
 
 ```bash
-# 初期状態1: 右下隅 (3, 3)
+# 初期状態1
+./chess_solver rook 3 3 2 2
+./chess_solver king 3 3 2 2
+
+# 初期状態2
 ./chess_solver rook 4 4 3 3
 ./chess_solver king 4 4 3 3
 
-# 初期状態2: 下中央 (2, 3)
-./chess_solver rook 4 4 2 3
-./chess_solver king 4 4 2 3
-
-# 初期状態3: 右中央 (3, 2)
-./chess_solver rook 4 4 3 2
-./chess_solver king 4 4 3 2
+# 初期状態3
+./chess_solver rook 4 5 3 3
+./chess_solver king 4 5 3 3
 ```
 
 ### 問題(2): クィーンの5x5/6x6盤面
