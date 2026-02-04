@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 /*============================================================================
  * 定数定義
@@ -23,7 +24,7 @@
 /** 盤面の最大マス数 */
 #define MAX_CELLS (MAX_BOARD_SIZE * MAX_BOARD_SIZE)
 
-/** αβ法で使用する評価値の上限・下限（元コードに合わせた値） */
+/** αβ法で使用する評価値の上限・下限 */
 #define MAXINT 127
 #define MININT -128
 
@@ -81,6 +82,8 @@ typedef struct {
 
 /**
  * @brief 盤面の状態を表す構造体
+ * 
+ * ビットマップをキャッシュして高速化
  */
 typedef struct {
     int width;                      /**< 盤面の幅 */
@@ -88,6 +91,7 @@ typedef struct {
     bool visited[MAX_BOARD_SIZE][MAX_BOARD_SIZE];  /**< 訪問済みマス */
     Position current;               /**< 現在の駒の位置 */
     PieceType piece;                /**< 駒の種類 */
+    uint64_t bitmap;                /**< 訪問済みビットマップ（キャッシュ） */
 } Board;
 
 /**
@@ -99,7 +103,6 @@ typedef struct {
     PieceType piece;    /**< 使用する駒 */
     Position start;     /**< 開始位置 */
     bool search_all;    /**< 全探索モードかどうか */
-    bool search_hybrid; /**< ハイブリッド探索モード（UCT+αβ） */
     bool verbose;       /**< 詳細出力モード */
 } GameConfig;
 

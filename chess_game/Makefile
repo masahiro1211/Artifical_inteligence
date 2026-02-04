@@ -12,13 +12,13 @@ LDFLAGS = -lm
 TARGET = chess_solver
 
 # ソースファイル
-SRCS = main.c board.c pieces.c solver.c transposition.c uct.c
+SRCS = main.c board.c pieces.c solver.c transposition.c
 
 # オブジェクトファイル（.c を .o に変換）
 OBJS = $(SRCS:.c=.o)
 
 # ヘッダファイル（依存関係用）
-HDRS = defs.h board.h pieces.h solver.h transposition.h uct.h
+HDRS = defs.h board.h pieces.h solver.h transposition.h
 
 # ========================================
 # ビルドルール

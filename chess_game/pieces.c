@@ -78,8 +78,8 @@ static const int KNIGHT_MOVE_COUNT = 8;
 /**
  * @brief スライド駒（ルーク、クィーン）の合法手を生成
  * 
- * 指定された方向に、障害物（訪問済みマスまたは盤外）にぶつかるまで
- * 移動可能なすべてのマスを列挙します。
+ * 指定された方向に、盤外に出るまで移動可能なマスを列挙します。
+ * 訪問済みマスは「通過可能だが着地不可」として扱います。
  * 
  * @param board 盤面
  * @param directions 移動方向の配列
@@ -105,11 +105,17 @@ static int generate_sliding_moves(const Board *board,
             int nx = cx + dx * step;
             int ny = cy + dy * step;
 
-            /* 移動可能かチェック */
-            if (!board_can_move_to(board, nx, ny)) {
-                break;  /* 障害物にぶつかったらこの方向は終了 */
+            /* 盤外なら終了 */
+            if (!IN_BOUNDS(nx, ny, board->width, board->height)) {
+                break;
             }
 
+            /* 訪問済みマスはスキップ（通過可能だが着地不可） */
+            if (board->visited[ny][nx]) {
+                continue;
+            }
+
+            /* 未訪問マスは着地可能 */
             moves[count].x = nx;
             moves[count].y = ny;
             count++;

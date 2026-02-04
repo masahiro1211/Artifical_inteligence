@@ -29,6 +29,7 @@ void board_init(Board *board, int width, int height,
     board->width = width;
     board->height = height;
     board->piece = piece;
+    board->bitmap = 0;
 
     /* すべてのマスを未訪問に初期化 */
     for (int y = 0; y < MAX_BOARD_SIZE; y++) {
@@ -41,6 +42,12 @@ void board_init(Board *board, int width, int height,
     board->current.x = start_x;
     board->current.y = start_y;
     board->visited[start_y][start_x] = true;
+    
+    /* ビットマップを更新 */
+    int bit_pos = start_y * width + start_x;
+    if (bit_pos < 64) {
+        board->bitmap |= (1ULL << bit_pos);
+    }
 }
 
 /**
@@ -54,9 +61,10 @@ void board_copy(Board *dest, const Board *src)
     dest->height = src->height;
     dest->piece = src->piece;
     dest->current = src->current;
+    dest->bitmap = src->bitmap;
 
-    for (int y = 0; y < MAX_BOARD_SIZE; y++) {
-        for (int x = 0; x < MAX_BOARD_SIZE; x++) {
+    for (int y = 0; y < src->height; y++) {
+        for (int x = 0; x < src->width; x++) {
             dest->visited[y][x] = src->visited[y][x];
         }
     }
@@ -143,4 +151,39 @@ void board_move(Board *board, int new_x, int new_y)
     board->current.x = new_x;
     board->current.y = new_y;
     board->visited[new_y][new_x] = true;
+    
+    /* ビットマップを更新 */
+    int bit_pos = new_y * board->width + new_x;
+    if (bit_pos < 64) {
+        board->bitmap |= (1ULL << bit_pos);
+    }
+}
+
+/**
+ * @brief 駒の移動を取り消す（Undo）
+ * 
+ * 移動前の状態に戻します。
+ */
+void board_unmove(Board *board, int prev_x, int prev_y, int curr_x, int curr_y)
+{
+    /* 現在位置を未訪問に戻す */
+    board->visited[curr_y][curr_x] = false;
+    
+    /* ビットマップを更新 */
+    int bit_pos = curr_y * board->width + curr_x;
+    if (bit_pos < 64) {
+        board->bitmap &= ~(1ULL << bit_pos);
+    }
+    
+    /* 前の位置に戻す */
+    board->current.x = prev_x;
+    board->current.y = prev_y;
+}
+
+/**
+ * @brief キャッシュされたビットマップを取得
+ */
+uint64_t board_get_bitmap(const Board *board)
+{
+    return board->bitmap;
 }

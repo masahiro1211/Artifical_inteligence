@@ -17,7 +17,7 @@
  *============================================================================*/
 
 /** トランスポジションテーブルのサイズ（素数が望ましい） */
-#define TT_SIZE 1000003
+#define TT_SIZE 10000019
 
 /** エントリが有効かどうかのフラグ */
 #define TT_VALID   1
@@ -45,6 +45,14 @@ typedef struct {
  * @brief トランスポジションテーブルを初期化
  */
 void tt_init(void);
+
+/**
+ * @brief 対称性を有効化（正方形盤面のみ）
+ * 
+ * @param board_size 盤面サイズ
+ * @param use_symmetry 対称性を使うかどうか
+ */
+void tt_set_symmetry(int board_size, bool use_symmetry);
 
 /**
  * @brief トランスポジションテーブルをクリア

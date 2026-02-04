@@ -73,4 +73,23 @@ bool board_can_move_to(const Board *board, int x, int y);
  */
 void board_move(Board *board, int new_x, int new_y);
 
+/**
+ * @brief 駒の移動を取り消す（Undo）
+ * 
+ * @param board 盤面
+ * @param prev_x 移動前のX座標
+ * @param prev_y 移動前のY座標
+ * @param curr_x 現在のX座標（取り消す移動先）
+ * @param curr_y 現在のY座標（取り消す移動先）
+ */
+void board_unmove(Board *board, int prev_x, int prev_y, int curr_x, int curr_y);
+
+/**
+ * @brief キャッシュされたビットマップを取得
+ * 
+ * @param board 盤面
+ * @return uint64_t ビットマップ
+ */
+uint64_t board_get_bitmap(const Board *board);
+
 #endif /* BOARD_H */
