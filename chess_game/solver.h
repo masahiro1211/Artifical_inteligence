@@ -49,4 +49,14 @@ SolveResult solve(const Board *board, bool verbose);
  */
 void solve_all_positions(int width, int height, PieceType piece, bool verbose);
 
+/**
+ * @brief UCTで候補を絞り込んでからαβ法で証明する（ハイブリッド探索）
+ * 
+ * @param width 盤面の幅
+ * @param height 盤面の高さ
+ * @param piece 駒の種類
+ * @param verbose 詳細出力モード
+ */
+void solve_with_uct_screening(int width, int height, PieceType piece, bool verbose);
+
 #endif /* SOLVER_H */

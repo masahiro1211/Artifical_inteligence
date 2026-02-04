@@ -99,6 +99,7 @@ typedef struct {
     PieceType piece;    /**< 使用する駒 */
     Position start;     /**< 開始位置 */
     bool search_all;    /**< 全探索モードかどうか */
+    bool search_hybrid; /**< ハイブリッド探索モード（UCT+αβ） */
     bool verbose;       /**< 詳細出力モード */
 } GameConfig;
 

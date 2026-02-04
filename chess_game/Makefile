@@ -6,18 +6,19 @@
 # コンパイラ設定
 CC = gcc
 CFLAGS = -Wall -Wextra -O2 -std=c99
+LDFLAGS = -lm
 
 # ターゲット名
 TARGET = chess_solver
 
 # ソースファイル
-SRCS = main.c board.c pieces.c solver.c
+SRCS = main.c board.c pieces.c solver.c transposition.c uct.c
 
 # オブジェクトファイル（.c を .o に変換）
 OBJS = $(SRCS:.c=.o)
 
 # ヘッダファイル（依存関係用）
-HDRS = defs.h board.h pieces.h solver.h
+HDRS = defs.h board.h pieces.h solver.h transposition.h uct.h
 
 # ========================================
 # ビルドルール
@@ -28,7 +29,7 @@ all: $(TARGET)
 
 # 実行ファイルの生成
 $(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) -o $@ $^
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 # オブジェクトファイルの生成
 %.o: %.c $(HDRS)

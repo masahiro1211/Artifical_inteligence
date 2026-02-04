@@ -50,22 +50,28 @@ static bool parse_arguments(int argc, char *argv[], GameConfig *config)
 
     config->verbose = true;
     config->search_all = false;
+    config->search_hybrid = false;
 
     if (argc == 4) {
-        /* piece size all */
+        /* piece size all OR piece size hybrid */
         int size = atoi(argv[2]);
         if (size <= 0 || size > MAX_BOARD_SIZE) {
             fprintf(stderr, "Error: Invalid board size %d\n", size);
             return false;
         }
-        if (strcmp(argv[3], "all") != 0) {
+        if (strcmp(argv[3], "all") == 0) {
+            config->width = size;
+            config->height = size;
+            config->search_all = true;
+        } else if (strcmp(argv[3], "hybrid") == 0) {
+            config->width = size;
+            config->height = size;
+            config->search_hybrid = true;
+        } else {
             return false;
         }
-        config->width = size;
-        config->height = size;
-        config->search_all = true;
     } else if (argc == 5) {
-        /* piece size x y OR piece width height all */
+        /* piece size x y OR piece width height all OR piece width height hybrid */
         if (strcmp(argv[4], "all") == 0) {
             /* piece width height all */
             config->width = atoi(argv[2]);
@@ -76,6 +82,16 @@ static bool parse_arguments(int argc, char *argv[], GameConfig *config)
                 return false;
             }
             config->search_all = true;
+        } else if (strcmp(argv[4], "hybrid") == 0) {
+            /* piece width height hybrid */
+            config->width = atoi(argv[2]);
+            config->height = atoi(argv[3]);
+            if (config->width <= 0 || config->width > MAX_BOARD_SIZE ||
+                config->height <= 0 || config->height > MAX_BOARD_SIZE) {
+                fprintf(stderr, "Error: Invalid board size\n");
+                return false;
+            }
+            config->search_hybrid = true;
         } else {
             /* piece size x y */
             int size = atoi(argv[2]);
@@ -134,6 +150,7 @@ int main(int argc, char *argv[])
     if (!parse_arguments(argc, argv, &config)) {
         printf("\nUsage: %s <piece> <width> <height> <x> <y>\n", argv[0]);
         printf("       %s <piece> <width> <height> all\n", argv[0]);
+        printf("       %s <piece> <width> <height> hybrid  (UCT + Alpha-Beta)\n", argv[0]);
         return 1;
     }
 
@@ -143,6 +160,8 @@ int main(int argc, char *argv[])
     printf("Board:  %d x %d\n", config.width, config.height);
     if (config.search_all) {
         printf("Mode:   Search all positions\n");
+    } else if (config.search_hybrid) {
+        printf("Mode:   Hybrid (UCT screening + Alpha-Beta verification)\n");
     } else {
         printf("Start:  (%d, %d)\n", config.start.x, config.start.y);
     }
@@ -152,6 +171,10 @@ int main(int argc, char *argv[])
         /* 全位置を探索 */
         solve_all_positions(config.width, config.height, 
                            config.piece, config.verbose);
+    } else if (config.search_hybrid) {
+        /* UCT + αβハイブリッド探索 */
+        solve_with_uct_screening(config.width, config.height,
+                                 config.piece, config.verbose);
     } else {
         /* 指定位置から探索 */
         Board board;

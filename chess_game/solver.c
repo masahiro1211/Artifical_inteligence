@@ -5,6 +5,8 @@
 
 #include "solver.h"
 #include "pieces.h"
+#include "transposition.h"
+#include "uct.h"
 
 /*============================================================================
  * 静的変数
@@ -12,6 +14,9 @@
 
 /** 探索ノード数のカウンタ */
 static long long g_nodes_searched = 0;
+
+/** トランスポジションテーブルを使うかどうか */
+static bool g_use_tt = true;
 
 /*============================================================================
  * 内部関数
@@ -32,6 +37,14 @@ static int alpha_beta(Board *board, bool is_maximizing,
 {
     g_nodes_searched++;
 
+    /* トランスポジションテーブルをチェック（ルートノード以外） */
+    if (g_use_tt && best_move == NULL) {
+        int cached_eval;
+        if (tt_lookup(board, is_maximizing, &cached_eval)) {
+            return cached_eval;
+        }
+    }
+
     /* 合法手を生成 */
     Position moves[MAX_MOVES];
     int move_count = generate_moves(board, moves);
@@ -39,8 +52,14 @@ static int alpha_beta(Board *board, bool is_maximizing,
     /* 合法手がない = 動けない = 負け */
     if (move_count == 0) {
         /* 現在の手番が動けない = 現在の手番の負け */
-        return is_maximizing ? -1 : 1;
+        int result = is_maximizing ? -1 : 1;
+        if (g_use_tt) {
+            tt_store(board, is_maximizing, result);
+        }
+        return result;
     }
+
+    int result_eval;
 
     if (is_maximizing) {
         /* MAX側（先手）: 最大値を求める */
@@ -76,7 +95,7 @@ static int alpha_beta(Board *board, bool is_maximizing,
             *best_move = local_best;
         }
 
-        return max_eval;
+        result_eval = max_eval;
     } else {
         /* MIN側（後手）: 最小値を求める */
         int min_eval = MAXINT;
@@ -111,8 +130,15 @@ static int alpha_beta(Board *board, bool is_maximizing,
             *best_move = local_best;
         }
 
-        return min_eval;
+        result_eval = min_eval;
     }
+
+    /* トランスポジションテーブルに保存 */
+    if (g_use_tt) {
+        tt_store(board, is_maximizing, result_eval);
+    }
+
+    return result_eval;
 }
 
 /*============================================================================
@@ -130,6 +156,9 @@ SolveResult solve(const Board *board, bool verbose)
     /* 探索カウンタをリセット */
     g_nodes_searched = 0;
 
+    /* トランスポジションテーブルをクリア */
+    tt_clear();
+
     /* 作業用に盤面をコピー */
     board_copy(&work_board, board);
 
@@ -146,6 +175,7 @@ SolveResult solve(const Board *board, bool verbose)
 
     if (verbose) {
         printf("Nodes searched: %lld\n", g_nodes_searched);
+        tt_print_stats();
     }
 
     return result;
@@ -241,4 +271,77 @@ void solve_all_positions(int width, int height, PieceType piece, bool verbose)
     printf("First player wins:  %d positions\n", first_win_count);
     printf("Second player wins: %d positions\n", second_win_count);
     printf("Total nodes searched: %lld\n", total_nodes);
+}
+
+/**
+ * @brief UCTで候補を絞り込んでからαβ法で証明する（ハイブリッド探索）
+ */
+void solve_with_uct_screening(int width, int height, PieceType piece, bool verbose)
+{
+    printf("\n=== Hybrid Search (UCT + Alpha-Beta) ===\n");
+    printf("Board: %d x %d\n", width, height);
+    printf("Piece: %s\n", piece_to_string(piece));
+    printf("\n");
+
+    /* UCTで候補を絞り込む */
+    UCTResult candidates[MAX_CELLS];
+    int num_candidates = uct_find_candidates(width, height, piece,
+                                             candidates, MAX_CELLS,
+                                             UCT_WIN_RATE_THRESHOLD);
+
+    if (num_candidates == 0) {
+        printf("No promising candidates found by UCT.\n");
+        printf("Result: Likely SECOND PLAYER WINS at all positions (後手必勝の可能性が高い)\n");
+        printf("        (Use full search to confirm: ./chess_solver <piece> %d %d all)\n", width, height);
+        return;
+    }
+
+    /* 候補を勝率でソート（降順） */
+    for (int i = 0; i < num_candidates - 1; i++) {
+        for (int j = i + 1; j < num_candidates; j++) {
+            if (candidates[j].win_rate > candidates[i].win_rate) {
+                UCTResult tmp = candidates[i];
+                candidates[i] = candidates[j];
+                candidates[j] = tmp;
+            }
+        }
+    }
+
+    printf("=== Verifying candidates with Alpha-Beta ===\n");
+
+    int verified_count = 0;
+    Position verified_positions[MAX_CELLS];
+
+    for (int i = 0; i < num_candidates; i++) {
+        int x = candidates[i].x;
+        int y = candidates[i].y;
+        
+        printf("Verifying (%d, %d) [UCT win rate: %.1f%%]...\n",
+               x, y, candidates[i].win_rate * 100);
+        
+        Board board;
+        board_init(&board, width, height, piece, x, y);
+        
+        SolveResult result = solve(&board, verbose);
+        
+        if (result.result == RESULT_FIRST_WIN) {
+            printf("  -> VERIFIED: First player wins!\n");
+            verified_positions[verified_count].x = x;
+            verified_positions[verified_count].y = y;
+            verified_count++;
+        } else {
+            printf("  -> Second player wins (UCT was wrong)\n");
+        }
+    }
+
+    printf("\n=== Final Results ===\n");
+    if (verified_count > 0) {
+        printf("First player wins at %d position(s):\n", verified_count);
+        for (int i = 0; i < verified_count; i++) {
+            printf("  (%d, %d)\n", verified_positions[i].x, verified_positions[i].y);
+        }
+    } else {
+        printf("No first-player winning positions found among candidates.\n");
+        printf("Result: Likely SECOND PLAYER WINS at all positions (後手必勝の可能性が高い)\n");
+    }
 }
